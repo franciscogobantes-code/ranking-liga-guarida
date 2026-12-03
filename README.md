@@ -29,3 +29,7 @@ Está oculto para los visitantes. Para verlo en tu navegador, abre la página un
 ### Torneos extra que cuentan para la liga
 
 `scraper/incluir.json` lista torneos que suman puntos aunque su nombre no diga "Liga Weekly". Cada entrada es `{"id": 123456}` (ID de Melee) o `{"contiene": "showdown", "fecha": "AAAA-MM-DD"}` (texto del nombre y día en que se jugó, hora de Chile).
+
+### Jugadores que cambian de nombre
+
+Melee no entrega un identificador permanente del jugador, así que si alguien se cambia el nombre, agrega el nombre antiguo en `"alias"` dentro de `scraper/incluir.json`: `"alias": {"nombre_antiguo": "nombre_nuevo"}`. Sus puntos se juntan bajo el nombre nuevo.

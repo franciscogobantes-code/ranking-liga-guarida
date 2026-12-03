@@ -162,6 +162,23 @@ def reglas_extra():
     return json.loads(INCLUIR.read_text()).get("torneos", [])
 
 
+def alias():
+    """Nombres antiguos -> nombre actual, para jugadores que se cambiaron el nombre en Melee."""
+    if not INCLUIR.exists():
+        return {}
+    return json.loads(INCLUIR.read_text()).get("alias", {})
+
+
+def aplicar_alias(torneos, mapa):
+    for t in torneos:
+        juntos = {}
+        for u, w, l, d in t["res"]:
+            u = mapa.get(u, u)
+            a = juntos.setdefault(u, [0, 0, 0])
+            a[0] += w; a[1] += l; a[2] += d
+        t["res"] = [[u, *v] for u, v in juntos.items()]
+
+
 def es_extra(t, reglas):
     for r in reglas:
         if "id" in r and r["id"] == t["ID"]:
@@ -221,6 +238,7 @@ def main():
     if not out:
         sys.exit("No se encontró ningún torneo; no se sobrescribe data.json")
 
+    aplicar_alias(out, alias())
     out.sort(key=lambda x: x["date"])
     payload = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "tournaments": out}
