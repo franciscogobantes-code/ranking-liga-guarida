@@ -58,6 +58,10 @@ h2{font-family:var(--f-display);font-weight:700;font-size:28px;margin:0;text-tra
 .head,.row{display:grid;grid-template-columns:44px minmax(0,1fr) 56px 64px 64px;align-items:center;gap:8px;padding:0 14px}
 .head{font:600 12px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);padding-block:12px;border-bottom:1px solid var(--line)}
 .head span:nth-child(n+3),.row .n{text-align:right}
+.ledger.avg .head,.ledger.avg .row{grid-template-columns:44px minmax(0,1fr) 56px 64px 60px 64px}
+.ledger:not(.avg) .c-avg{display:none}
+.row .c-avg{color:var(--leather);font-weight:600}
+.row .n{white-space:nowrap}
 .row{min-height:52px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
 .row:hover{background:color-mix(in srgb,var(--parch) 35%,transparent)}
 .pos{font:700 20px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink-2)}
@@ -84,6 +88,9 @@ footer p{margin:4px 0;max-width:65ch}
 @media (max-width:520px){
   header img{width:64px;height:64px}
   .head,.row{grid-template-columns:34px minmax(0,1fr) 40px 52px 48px;gap:6px;padding:0 10px}
+  .ledger.avg .head,.ledger.avg .row{grid-template-columns:24px minmax(0,1fr) 30px 54px 38px 40px;gap:4px}
+  .ledger.avg .row .n{font-size:14px}
+  .ledger.avg .row .pts{font-size:19px}
   .detail{padding-left:14px}
 }
 body{margin:0}
@@ -116,8 +123,8 @@ img{max-width:100%}
     </div>
   </div>
   <p class="status" id="status" role="status" hidden></p>
-  <div class="ledger" role="table" aria-label="Ranking">
-    <div class="head" role="row"><span>#</span><span>Jugador</span><span title="Weeklies jugados">Asist.</span><span title="Victorias-Derrotas">V-D</span><span>Pts</span></div>
+  <div class="ledger" id="ledger" role="table" aria-label="Ranking">
+    <div class="head" role="row"><span>#</span><span>Jugador</span><span title="Weeklies jugados">Asist.</span><span title="Victorias-Derrotas">V-D</span><span class="c-avg" title="Puntos promedio por torneo asistido">Prom.</span><span>Pts</span></div>
     <div id="rows"><div class="empty">Cargando ranking…</div></div>
   </div>
   <section class="weeks">
@@ -164,11 +171,12 @@ function render(key){
   const R=rank(list);
   buildRail(key);
   document.getElementById("title").textContent=label(key);
+  document.getElementById("ledger").classList.toggle("avg",key===SEASON);
   document.getElementById("meta").textContent=`${list.length} weekl${list.length===1?"y":"ies"} · ${R.length} jugadores`;
   document.getElementById("rows").innerHTML=R.map((p,i)=>{
     const cls=p.pos<=3?" p"+p.pos:"";
     const rows=p.hist.map(h=>`<tr><td>${shortDate(h.t)} · ${esc(h.t.name.replace(/^Liga Weekly\s*-?\s*/i,""))}</td><td class="rec">${h.w}-${h.l}${h.d?"-"+h.d:""}</td><td>+${h.pts}</td></tr>`).join("");
-    return `<button type="button" class="row${cls}" aria-expanded="false" data-i="${i}"><span class="pos">${p.pos}</span><span class="name">${esc(p.u)}</span><span class="n">${p.att}</span><span class="n">${p.w}-${p.l}</span><span class="n pts">${p.pts}</span></button><div class="detail" hidden><table>${rows}</table></div>`;
+    return `<button type="button" class="row${cls}" aria-expanded="false" data-i="${i}"><span class="pos">${p.pos}</span><span class="name">${esc(p.u)}</span><span class="n">${p.att}</span><span class="n">${p.w}-${p.l}</span><span class="n c-avg">${(p.pts/p.att).toLocaleString("es-CL",{minimumFractionDigits:1,maximumFractionDigits:1})}</span><span class="n pts">${p.pts}</span></button><div class="detail" hidden><table>${rows}</table></div>`;
   }).join("");
   document.getElementById("weeksTitle").textContent=key===SEASON?"Todos los weeklies":"Weeklies del mes";
   document.getElementById("weeks").innerHTML=list.slice().reverse().map(t=>`<li><a href="https://melee.gg/Tournament/View/${t.id}" target="_blank" rel="noopener"><span>${shortDate(t)} · ${t.res.length} jugadores${t.status!==4?'<span class="live">En curso</span>':''}</span><span>Ver en Melee ↗</span></a></li>`).join("");
