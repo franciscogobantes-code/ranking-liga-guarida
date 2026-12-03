@@ -13,7 +13,8 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -22,6 +23,7 @@ BASE = "https://melee.gg"
 FILTRO = "liga weekly"
 STATUS_TERMINADO = 4
 OUT = Path(__file__).resolve().parent.parent / "site" / "data.json"
+INCLUIR = Path(__file__).resolve().parent / "incluir.json"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36")
 
@@ -147,6 +149,31 @@ def scrape_tournament(t):
     }
 
 
+def fecha_chile(iso):
+    d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return d.astimezone(ZoneInfo("America/Santiago")).date().isoformat()
+
+
+def reglas_extra():
+    """Torneos que cuentan para la liga aunque no digan "Liga Weekly".
+    Cada regla es {"id": 123} o {"contiene": "showdown", "fecha": "AAAA-MM-DD"} (fecha en Chile)."""
+    if not INCLUIR.exists():
+        return []
+    return json.loads(INCLUIR.read_text()).get("torneos", [])
+
+
+def es_extra(t, reglas):
+    for r in reglas:
+        if "id" in r and r["id"] == t["ID"]:
+            return r
+        if "contiene" in r and norm(r["contiene"]) in norm(t.get("Name")) and t.get("StartDate"):
+            objetivo = datetime.fromisoformat(r["fecha"])
+            inicio = datetime.fromisoformat(t["StartDate"].replace("Z", "+00:00")).replace(tzinfo=None)
+            if abs(inicio - objetivo) <= timedelta(days=2):
+                return r
+    return None
+
+
 def main():
     prev = {}
     if OUT.exists():
@@ -157,19 +184,39 @@ def main():
 
     hub = json.loads(request(f"/Hub/SearchOrganizationTournaments/{ORG_ID}",
                              urllib.parse.urlencode({"draw": 1, "start": 0, "length": 1000}).encode()))
-    candidatos = [t for t in hub.get("data") or [] if FILTRO in norm(t.get("Name"))]
-    print(f"{len(candidatos)} torneos Liga Weekly en Melee")
+    reglas = reglas_extra()
+    candidatos = []
+    for t in hub.get("data") or []:
+        if FILTRO in norm(t.get("Name")):
+            candidatos.append((t, None))
+        else:
+            regla = es_extra(t, reglas)
+            if regla:
+                candidatos.append((t, regla))
+    print(f"{len(candidatos)} torneos para la liga en Melee")
 
     out = []
-    for t in candidatos:
+    usadas = set()
+    for t, regla in candidatos:
         old = prev.get(t["ID"])
         if old and old.get("status") == STATUS_TERMINADO and t.get("Status") == STATUS_TERMINADO:
             out.append(old)
+            if regla:
+                usadas.add(json.dumps(regla, sort_keys=True))
             continue
         r = scrape_tournament(t)
+        if regla and "fecha" in regla and fecha_chile(r["date"]) != regla["fecha"]:
+            continue
+        if regla:
+            usadas.add(json.dumps(regla, sort_keys=True))
+            print(f"::notice title=Torneo extra::{r['id']} {r['name']} ({fecha_chile(r['date'])}) incluido en la liga")
         print(f"  {r['id']} {r['name']}: {len(r['res'])} jugadores (status {r['status']})")
         if r["res"]:
             out.append(r)
+
+    for regla in reglas:
+        if json.dumps(regla, sort_keys=True) not in usadas:
+            print(f"::warning title=Torneo extra no encontrado::{json.dumps(regla, ensure_ascii=False)}")
 
     if not out:
         sys.exit("No se encontró ningún torneo; no se sobrescribe data.json")

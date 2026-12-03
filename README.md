@@ -25,3 +25,7 @@ Para actualizar a mano: pestaña **Actions** → **Actualizar ranking** → **Ru
 Está oculto para los visitantes. Para verlo en tu navegador, abre la página una vez con `?admin` al final:
 `https://franciscogobantes-code.github.io/ranking-liga-guarida/?admin`
 (para ocultarlo de nuevo: `?admin=0`). El botón abre la pestaña Actions; ahí se pulsa **Run workflow** y la página se recarga sola cuando llegan los datos nuevos.
+
+### Torneos extra que cuentan para la liga
+
+`scraper/incluir.json` lista torneos que suman puntos aunque su nombre no diga "Liga Weekly". Cada entrada es `{"id": 123456}` (ID de Melee) o `{"contiene": "showdown", "fecha": "AAAA-MM-DD"}` (texto del nombre y día en que se jugó, hora de Chile).
