@@ -47,12 +47,25 @@ jobs:
         if: steps.gate.outputs.scrape == 'true'
         run: python scraper/scrape.py
 
+      # Star Wars Legion: si Longshanks falla, el ranking de Unlimited igual se publica
+      - name: Instalar navegador para Longshanks
+        if: steps.gate.outputs.scrape == 'true'
+        continue-on-error: true
+        run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+
+      - name: Descargar resultados de Legion (longshanks.org)
+        if: steps.gate.outputs.scrape == 'true'
+        continue-on-error: true
+        run: python scraper/scrape_legion.py
+
       - name: Guardar datos en el repositorio
         if: steps.gate.outputs.scrape == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data.json
+          git add site/data.json site/legion.json 2>/dev/null || git add site/data.json
           git diff --cached --quiet || git commit -m "Actualizar ranking $(TZ=America/Santiago date +%Y-%m-%d)"
           git pull --rebase -q || true
           git push

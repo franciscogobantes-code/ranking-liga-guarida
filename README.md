@@ -33,3 +33,12 @@ Está oculto para los visitantes. Para verlo en tu navegador, abre la página un
 ### Jugadores que cambian de nombre
 
 Melee no entrega un identificador permanente del jugador, así que si alguien se cambia el nombre, agrega el nombre antiguo en `"alias"` dentro de `scraper/incluir.json`: `"alias": {"nombre_antiguo": "nombre_nuevo"}`. Sus puntos se juntan bajo el nombre nuevo.
+
+## Ranking de Star Wars Legion
+
+La misma página tiene una pestaña **Legion** (link directo: `https://franciscogobantes-code.github.io/ranking-liga-guarida/?juego=legion`).
+
+- Fuente: [historial de Longshanks](https://www.longshanks.org/events/history/?date_from=2025-12-10&evname=La+guarida), solo eventos cuyo nombre dice "Circuito".
+- Mismo puntaje: 3 puntos por victoria y 1 por asistir.
+- `scraper/scrape_legion.py` usa Playwright (Longshanks arma la tabla con JavaScript) y escribe `site/legion.json`. Corre en el mismo flujo de los miércoles; si falla, el ranking de Unlimited se publica igual.
+- `scraper/incluir_legion.json`: `"excluir": [39032]` para sacar un evento por su ID de Longshanks, y `"alias"` para unir nombres. Normalmente no hace falta: Longshanks da un ID fijo por jugador y se muestra su nombre más reciente.
