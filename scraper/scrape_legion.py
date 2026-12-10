@@ -101,7 +101,7 @@ def listar_eventos(page):
 
 
 def leer_ranking(page, eid):
-    """[[pid, nombre, victorias, derrotas, empates], ...] de la pestaña Ranking."""
+    """[[pid, nombre, victorias, derrotas, empates, puesto], ...] de la pestaña Ranking."""
     for intento in range(3):
         goto(page, f"{BASE}/event/{eid}/?tab=ranking")
         cerrar_cookies(page)
@@ -131,7 +131,7 @@ def leer_ranking(page, eid):
                 continue  # si hubiera corte final, solo cuenta la fase suiza (primera aparición)
             vistos.add(pid)
             num = lambda s: int(re.search(r"\d+", s).group(0)) if re.search(r"\d+", s or "") else 0  # noqa: E731
-            res.append([pid, nombre, num(f["w"]), num(f["l"]), num(f["d"])])
+            res.append([pid, nombre, num(f["w"]), num(f["l"]), num(f["d"]), num(f["rank"]) or len(res) + 1])
         if res:
             return res
     return []
@@ -161,7 +161,8 @@ def main():
                 print(f"  {ev['id']} {ev['name']}: excluido por incluir_legion.json")
                 continue
             old = prev.get(ev["id"])
-            if old and old.get("status") == 4 and ev["terminado"]:
+            # Se reutiliza solo si ya trae el puesto final (sexta columna)
+            if old and old.get("status") == 4 and ev["terminado"] and all(len(r) >= 6 for r in old["res"]):
                 out.append(old)
                 continue
             filas = leer_ranking(page, ev["id"])
@@ -192,7 +193,7 @@ def main():
             nombre_actual[pid] = alias.get(nombre, nombre)
     payload = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "tournaments": out,  # res: [id_longshanks, nombre_en_ese_torneo, V, D, E]
+        "tournaments": out,  # res: [id_longshanks, nombre_en_ese_torneo, V, D, E, puesto_final]
         "nombres": nombre_actual,
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
