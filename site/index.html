@@ -167,10 +167,10 @@ const JUEGOS={
   legion:{eyebrow:"La Guarida del Dragón · Star Wars Legion",h1:"Ranking Circuito Legion",title:"Ranking Circuito · Star Wars Legion",
     data:"legion.json",uno:"fecha",varios:"fechas",todos:"Todas las fechas",delMes:"Fechas del mes",inicio:"temporada",
     link:id=>`https://legion.longshanks.org/event/${id}/`,sitio:"Longshanks",corto:n=>n.replace(/^Circuito\s*(La\s*Guarida\s*del\s*Drag[oó]n)?\s*/i,"")||n,
-    // Puesto final (1°:100, 2°:80, 3°:65, 4°:55, 5°-6°:45, 7°-8°:35, 9°-12°:25, desde 13°: 15 por participar) + 10 por victoria + 3 por derrota
-    pts:(w,l,d,pos)=>(pos===1?100:pos===2?80:pos===3?65:pos===4?55:pos<=6?45:pos<=8?35:pos<=12?25:15)+10*w+3*l,
-    rules:"Puntos por <b>puesto final</b> + <b>10</b> por victoria + <b>3</b> por derrota",
-    fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"Puesto final: 1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25 · desde 13° 15 pts por participar. A eso se suman 10 pts por victoria y 3 por derrota (los empates no suman). El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
+    // 15 por participar + puesto final en cada torneo (1°:100, 2°:80, 3°:65, 4°:55, 5°-6°:45, 7°-8°:35, 9°-12°:25) + 10 por victoria + 3 por derrota
+    pts:(w,l,d,pos)=>15+(pos===1?100:pos===2?80:pos===3?65:pos===4?55:pos<=6?45:pos<=8?35:pos<=12?25:0)+10*w+3*l,
+    rules:"<b>15</b> por participar + puntos por <b>puesto final</b> + <b>10</b> por victoria + <b>3</b> por derrota",
+    fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"En cada torneo: 15 pts por participar, más el puesto final (1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25), más 10 pts por victoria y 3 por derrota (los empates no suman). El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
 };
 let JUEGO="swu";try{if(new URLSearchParams(location.search).get("juego")==="legion")JUEGO="legion";}catch(e){}
 const J=JUEGOS[JUEGO];
