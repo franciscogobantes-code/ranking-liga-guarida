@@ -121,7 +121,10 @@ def leer_ranking(page, eid):
                     nombre: t('.player_link') || t('.data'), rank: t('.rank'),
                     w: t('.wins'), l: t('.loss'), d: t('.draws')};
         })""")
-        res, vistos = [], set()
+        # Las filas "c<id>" son del corte final (top X): sus partidas se suman a las
+        # del suizo y el puesto final de esos jugadores es el del corte.
+        num = lambda s: int(re.search(r"\d+", s).group(0)) if re.search(r"\d+", s or "") else 0  # noqa: E731
+        suizo, corte = {}, {}
         for f in filas:
             if "accordion" in f["cls"] or "opponent" in f["rankCls"]:
                 continue
@@ -129,11 +132,18 @@ def leer_ranking(page, eid):
                 continue
             pid = f["id"].replace("player_", "")
             nombre = " ".join(re.sub(r"\s*#\d+\s*$", "", f["nombre"]).split())
-            if not nombre or nombre.lower() in ("bye", "drop") or pid in vistos:
-                continue  # si hubiera corte final, solo cuenta la fase suiza (primera aparición)
-            vistos.add(pid)
-            num = lambda s: int(re.search(r"\d+", s).group(0)) if re.search(r"\d+", s or "") else 0  # noqa: E731
-            res.append([pid, nombre, num(f["w"]), num(f["l"]), num(f["d"]), num(f["rank"]) or len(res) + 1])
+            if not nombre or nombre.lower() in ("bye", "drop"):
+                continue
+            destino = corte if pid.startswith("c") else suizo
+            pid = pid.lstrip("c")
+            if pid in destino:
+                continue
+            destino[pid] = [pid, nombre, num(f["w"]), num(f["l"]), num(f["d"]), num(f["rank"]) or len(destino) + 1]
+        for pid, c in corte.items():
+            if pid in suizo:
+                s_ = suizo[pid]
+                s_[2] += c[2]; s_[3] += c[3]; s_[4] += c[4]; s_[5] = c[5]
+        res = sorted(suizo.values(), key=lambda r: r[5])
         if res:
             return res
     return []
