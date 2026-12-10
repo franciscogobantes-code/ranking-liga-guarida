@@ -168,10 +168,10 @@ const JUEGOS={
     data:"legion.json",uno:"fecha",varios:"fechas",todos:"Todas las fechas",delMes:"Fechas del mes",inicio:"temporada",
     link:id=>`https://legion.longshanks.org/event/${id}/`,sitio:"Longshanks",corto:n=>/\bGT\b/i.test(n)?"Grand Tournament":(n.replace(/^Circuito\s*(La\s*Guarida\s*del\s*Drag[oó]n)?\s*/i,"")||n),
     // 15 por participar + puesto final en cada torneo (1°:100, 2°:80, 3°:65, 4°:55, 5°-6°:45, 7°-8°:35, 9°-12°:25) + 10 por victoria + 3 por derrota
-    // GT o Championship: puntaje total x1.5, redondeado hacia abajo (participación GT = 22)
-    pts:(w,l,d,pos,t)=>{const b=15+(pos===1?100:pos===2?80:pos===3?65:pos===4?55:pos<=6?45:pos<=8?35:pos<=12?25:0)+10*w+3*l;return t&&t.gt?Math.floor(b*1.5):b;},
+    // GT o Championship: participación y puesto final x1.5 (cada uno redondeado hacia abajo: participación 22, 1° 150); victorias y derrotas sin multiplicar
+    pts:(w,l,d,pos,t)=>{const m=t&&t.gt?1.5:1,pp=pos===1?100:pos===2?80:pos===3?65:pos===4?55:pos<=6?45:pos<=8?35:pos<=12?25:0;return Math.floor(15*m)+Math.floor(pp*m)+10*w+3*l;},
     rules:"<b>15</b> por participar + puntos por <b>puesto final</b> + <b>10</b> por victoria + <b>3</b> por derrota",
-    fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"En cada torneo: 15 pts por participar, más el puesto final (1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25), más 10 pts por victoria y 3 por derrota (los empates no suman). En los GT o Championships el puntaje total se multiplica por 1,5. El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
+    fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"En cada torneo: 15 pts por participar, más el puesto final (1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25), más 10 pts por victoria y 3 por derrota (los empates no suman). En los GT o Championships la participación y el puesto final valen ×1,5 (participación 22, 1° lugar 150); las victorias y derrotas suman lo mismo. El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
 };
 let JUEGO="swu";try{if(new URLSearchParams(location.search).get("juego")==="legion")JUEGO="legion";}catch(e){}
 const J=JUEGOS[JUEGO];
