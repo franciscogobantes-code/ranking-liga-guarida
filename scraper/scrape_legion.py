@@ -83,7 +83,8 @@ def listar_eventos(page):
         })""")
         for c in cards:
             m = re.search(r"/event/(\d+)", c["href"] or "")
-            if not m or FILTRO not in norm(c["nombre"]):
+            es_gt = bool(re.search(r"\bgt\b|grand tournament|championship", norm(c["nombre"])))
+            if not m or (FILTRO not in norm(c["nombre"]) and not es_gt):
                 continue
             eid = int(m.group(1))
             if eid in vistos:
@@ -95,6 +96,7 @@ def listar_eventos(page):
                 "name": " ".join(c["nombre"].split()),
                 "fecha": f.group(0) if f else None,
                 "terminado": "finished" in norm(c["texto"]) or "finalizado" in norm(c["texto"]),
+                "gt": es_gt,
             })
         pagina += 1
     return eventos
@@ -154,7 +156,7 @@ def main():
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"))
         eventos = listar_eventos(page)
-        print(f"{len(eventos)} eventos 'Circuito' en Longshanks")
+        print(f"{len(eventos)} eventos 'Circuito' o GT en Longshanks")
         out = []
         for ev in eventos:
             if ev["id"] in excluir:
@@ -163,6 +165,7 @@ def main():
             old = prev.get(ev["id"])
             # Se reutiliza solo si ya trae el puesto final (sexta columna)
             if old and old.get("status") == 4 and ev["terminado"] and all(len(r) >= 6 for r in old["res"]):
+                old["gt"] = ev["gt"]
                 out.append(old)
                 continue
             filas = leer_ranking(page, ev["id"])
@@ -178,6 +181,7 @@ def main():
                 # Mediodía en Chile para que el torneo quede en el día correcto
                 "date": f"{ev['fecha']}T15:00:00Z" if ev["fecha"] else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "status": 4 if ev["terminado"] else 1,
+                "gt": ev["gt"],  # GT / Championship: puntaje total x1.5
                 "res": filas,
             })
         browser.close()

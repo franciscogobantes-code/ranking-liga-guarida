@@ -166,11 +166,12 @@ const JUEGOS={
     fuente:"Datos de los torneos “Liga Weekly” de La Guarida del Dragón en melee.gg",nota:"Cada weekly se asigna al mes en que se jugó (hora de Chile)."},
   legion:{eyebrow:"La Guarida del Dragón · Star Wars Legion",h1:"Ranking Circuito Legion",title:"Ranking Circuito · Star Wars Legion",
     data:"legion.json",uno:"fecha",varios:"fechas",todos:"Todas las fechas",delMes:"Fechas del mes",inicio:"temporada",
-    link:id=>`https://legion.longshanks.org/event/${id}/`,sitio:"Longshanks",corto:n=>n.replace(/^Circuito\s*(La\s*Guarida\s*del\s*Drag[oó]n)?\s*/i,"")||n,
+    link:id=>`https://legion.longshanks.org/event/${id}/`,sitio:"Longshanks",corto:n=>/\bGT\b/i.test(n)?"Grand Tournament":(n.replace(/^Circuito\s*(La\s*Guarida\s*del\s*Drag[oó]n)?\s*/i,"")||n),
     // 15 por participar + puesto final en cada torneo (1°:100, 2°:80, 3°:65, 4°:55, 5°-6°:45, 7°-8°:35, 9°-12°:25) + 10 por victoria + 3 por derrota
-    pts:(w,l,d,pos)=>15+(pos===1?100:pos===2?80:pos===3?65:pos===4?55:pos<=6?45:pos<=8?35:pos<=12?25:0)+10*w+3*l,
+    // GT o Championship: puntaje total x1.5, redondeado hacia abajo (participación GT = 22)
+    pts:(w,l,d,pos,t)=>{const b=15+(pos===1?100:pos===2?80:pos===3?65:pos===4?55:pos<=6?45:pos<=8?35:pos<=12?25:0)+10*w+3*l;return t&&t.gt?Math.floor(b*1.5):b;},
     rules:"<b>15</b> por participar + puntos por <b>puesto final</b> + <b>10</b> por victoria + <b>3</b> por derrota",
-    fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"En cada torneo: 15 pts por participar, más el puesto final (1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25), más 10 pts por victoria y 3 por derrota (los empates no suman). El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
+    fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"En cada torneo: 15 pts por participar, más el puesto final (1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25), más 10 pts por victoria y 3 por derrota (los empates no suman). En los GT o Championships el puntaje total se multiplica por 1,5. El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
 };
 let JUEGO="swu";try{if(new URLSearchParams(location.search).get("juego")==="legion")JUEGO="legion";}catch(e){}
 const J=JUEGOS[JUEGO];
@@ -191,7 +192,7 @@ function rank(list){
   const P={};
   list.forEach(t=>t.res.forEach(([u,w,l,d,fin])=>{
     const p=P[u]||(P[u]={u,att:0,w:0,l:0,d:0,pts:0,hist:[]});
-    p.att++;p.w+=w;p.l+=l;p.d+=d;const pts=J.pts(w,l,d,fin);p.pts+=pts;p.hist.push({t,w,l,d,pts,fin});
+    p.att++;p.w+=w;p.l+=l;p.d+=d;const pts=J.pts(w,l,d,fin,t);p.pts+=pts;p.hist.push({t,w,l,d,pts,fin});
   }));
   const byName=(a,b)=>a.u.localeCompare(b.u,"es",{sensitivity:"base"});
   const all=Object.values(P);all.forEach(p=>p.avg=p.pts/p.att);
@@ -234,11 +235,11 @@ function render(key){
   document.getElementById("rows").innerHTML=R.map((p,i)=>{
     const cls=p.pos&&p.pos<=3?" p"+p.pos:"";
     const div=(orden==="avg"&&p.pos===null&&(i===0||R[i-1].pos!==null))?`<div class="divider">Menos de ${MIN_PROM} asistencias · fuera del orden por promedio</div>`:"";
-    const rows=p.hist.map(h=>`<tr><td>${shortDate(h.t)} · ${esc(J.corto(h.t.name))}</td><td class="rec">${h.fin?h.fin+"° · ":""}${h.w}-${h.l}${h.d?"-"+h.d:""}</td><td>+${h.pts}</td></tr>`).join("");
+    const rows=p.hist.map(h=>`<tr><td>${shortDate(h.t)} · ${esc(J.corto(h.t.name))}${h.t.gt?' <span class="live">GT ×1,5</span>':''}</td><td class="rec">${h.fin?h.fin+"° · ":""}${h.w}-${h.l}${h.d?"-"+h.d:""}</td><td>+${h.pts}</td></tr>`).join("");
     return div+`<button type="button" class="row${cls}" aria-expanded="false" data-i="${i}"><span class="pos">${p.pos??"–"}</span><span class="name">${esc(p.u)}</span><span class="n">${p.att}</span><span class="n">${p.w}-${p.l}</span><span class="n c-avg">${(p.pts/p.att).toLocaleString("es-CL",{minimumFractionDigits:1,maximumFractionDigits:1})}</span><span class="n pts">${p.pts}</span></button><div class="detail" hidden><table>${rows}</table></div>`;
   }).join("");
   document.getElementById("weeksTitle").textContent=key===SEASON?J.todos:J.delMes;
-  document.getElementById("weeks").innerHTML=list.slice().reverse().map(t=>`<li><a href="${J.link(t.id)}" target="_blank" rel="noopener"><span>${shortDate(t)} · ${t.res.length} jugadores${t.status!==4?'<span class="live">En curso</span>':''}</span><span>Ver en ${J.sitio} ↗</span></a></li>`).join("");
+  document.getElementById("weeks").innerHTML=list.slice().reverse().map(t=>`<li><a href="${J.link(t.id)}" target="_blank" rel="noopener"><span>${shortDate(t)}${t.gt?" · GT":""} · ${t.res.length} jugadores${t.status!==4?'<span class="live">En curso</span>':''}</span><span>Ver en ${J.sitio} ↗</span></a></li>`).join("");
 }
 document.querySelector(".head").addEventListener("click",e=>{
   const b=e.target.closest(".sort");
