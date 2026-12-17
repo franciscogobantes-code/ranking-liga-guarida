@@ -107,8 +107,8 @@ img{max-width:100%}
 [hidden]{display:none!important}
 .live{font:600 11px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--dragon);border:1px solid currentColor;border-radius:4px;padding:2px 5px;margin-left:6px}
 .empty{padding:28px 14px;color:var(--ink-2);text-align:center}
-.games{display:flex;gap:4px;margin-top:-4px}
-.games a{font:700 15px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:11px 16px 10px;border-radius:6px 6px 0 0;color:var(--ink-2);text-decoration:none;border:1px solid transparent;border-bottom:0}
+.games{display:flex;gap:4px;margin-top:-4px;overflow-x:auto;scrollbar-width:none}
+.games a{flex:none;white-space:nowrap;font:700 15px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:11px 16px 10px;border-radius:6px 6px 0 0;color:var(--ink-2);text-decoration:none;border:1px solid transparent;border-bottom:0}
 .games a:hover{color:var(--ink);background:color-mix(in srgb,var(--paper) 40%,transparent)}
 .games a[aria-current="page"]{background:var(--dragon);color:var(--dragon-ink)}
 .games a:focus-visible{outline:2px solid var(--dragon);outline-offset:2px}
@@ -137,6 +137,7 @@ img{max-width:100%}
 .champ .go{align-self:start;font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
 .champ .go:hover{color:var(--dragon)}
 @media (max-width:560px){
+  .games a{padding:11px 11px 10px;font-size:14px;letter-spacing:.06em}
   .champ{grid-template-columns:minmax(0,1fr) auto;padding:12px 14px}
   .champ .when{grid-column:1;display:flex;gap:8px;align-items:baseline;font-size:17px}
   .champ .when small{margin:0}
@@ -321,7 +322,7 @@ function renderTorneos(d){
   const list=d.tournaments.slice().sort((a,b)=>a.date<b.date?1:-1);
   document.getElementById("title").textContent="Campeones";
   const np=list.filter(t=>t.tipo==="Planetary").length, ns=list.length-np;
-  document.getElementById("meta").textContent=`${np} Planetary · ${ns} Showdown${ns===1?"":"s"}`;
+  document.getElementById("meta").textContent=[np?`${np} Planetary`:"",ns?`${ns} Showdown${ns===1?"":"s"}`:""].filter(Boolean).join(" · ");
   const el=document.getElementById("champs");
   el.innerHTML=list.length?list.map(t=>{
     const l=local(t.date), cls=t.tipo.toLowerCase();
