@@ -47,6 +47,6 @@ La misma página tiene una pestaña **Legion** (link directo: `https://francisco
 
 Los weeklies anteriores a la liga (noviembre 2025 a marzo 2026) se listan por ID en `"preliga"` dentro de `scraper/incluir.json`. Se muestran como una temporada aparte ("Pre-liga 2025-26") con el mismo puntaje, sin sumar a la Temporada 2026.
 
-### Planetary y Showdowns
+### Torneos Oficiales FFG
 
-La pestaña lista los torneos de La Guarida cuyo nombre dice "Planetary" o "Showdown", con el campeón (puesto 1 de las standings finales) y el líder y la base de su decklist en Melee. Los datos quedan en `site/torneos.json`.
+La pestaña lista los Planetary y Showdown de La Guarida (sin los Showdown jugados como fecha de liga, y solo los que tienen decklist), con el campeón (puesto 1 de las standings finales) y el líder y la base de su decklist en Melee. Los datos quedan en `site/torneos.json`.

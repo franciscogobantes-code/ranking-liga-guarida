@@ -160,7 +160,7 @@ img{max-width:100%}
     <nav class="games" aria-label="Juego">
       <a href="./" data-juego="swu">Unlimited</a>
       <a href="./?juego=legion" data-juego="legion">Legion</a>
-      <a href="./?juego=torneos" data-juego="torneos">Planetary y Showdowns</a>
+      <a href="./?juego=torneos" data-juego="torneos">Torneos Oficiales FFG</a>
     </nav>
   </div>
 </header>
@@ -198,9 +198,9 @@ const JUEGOS={
     link:id=>`https://melee.gg/Tournament/View/${id}`,sitio:"Melee",corto:n=>n.replace(/^Liga Weekly\s*-?\s*/i,""),
     pts:(w)=>3*w+1,rules:"<b>3 pts</b> por victoria · <b>1 pt</b> por asistencia",
     fuente:"Datos de los torneos “Liga Weekly” de La Guarida del Dragón en melee.gg",nota:"Cada weekly se asigna al mes en que se jugó (hora de Chile). La Pre-liga reúne los weeklies de noviembre 2025 a marzo 2026, antes de que empezara la liga, con el mismo puntaje; no suma a la Temporada 2026."},
-  torneos:{eyebrow:"La Guarida del Dragón · Star Wars Unlimited",h1:"Planetary y Showdowns",title:"Planetary y Showdowns · Star Wars Unlimited",
-    data:"torneos.json",rules:"Campeones de cada torneo con su <b>líder</b> y <b>base</b>",
-    fuente:"Datos de los Planetary Qualifier y Store Showdown de La Guarida del Dragón en melee.gg",nota:"El líder y la base salen de la decklist que el campeón registró en Melee. Estos torneos no suman puntos a la liga, salvo el Showdown del 02/12/2026, que se jugó como fecha de liga."},
+  torneos:{eyebrow:"La Guarida del Dragón · Star Wars Unlimited",h1:"Torneos Oficiales FFG",title:"Torneos Oficiales FFG · Star Wars Unlimited",
+    data:"torneos.json",rules:"Planetary Qualifier y Store Showdown: campeones con su <b>líder</b> y <b>base</b>",
+    fuente:"Datos de los Planetary Qualifier y Store Showdown de La Guarida del Dragón en melee.gg",nota:"El líder y la base salen de la decklist que el campeón registró en Melee. Los Showdown jugados como fecha de liga (miércoles) no aparecen aquí, porque ya cuentan en el ranking; tampoco los que no tienen decklist registrada."},
   legion:{eyebrow:"La Guarida del Dragón · Star Wars Legion",h1:"Ranking Circuito Legion",title:"Ranking Circuito · Star Wars Legion",
     data:"legion.json",uno:"fecha",varios:"fechas",todos:"Todas las fechas",delMes:"Fechas del mes",inicio:"temporada",
     link:id=>`https://legion.longshanks.org/event/${id}/`,sitio:"Longshanks",corto:n=>/\bGT\b/i.test(n)?"Grand Tournament":(n.replace(/^Circuito\s*(La\s*Guarida\s*del\s*Drag[oó]n)?\s*/i,"")||n),
