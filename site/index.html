@@ -112,6 +112,37 @@ img{max-width:100%}
 .games a:hover{color:var(--ink);background:color-mix(in srgb,var(--paper) 40%,transparent)}
 .games a[aria-current="page"]{background:var(--dragon);color:var(--dragon-ink)}
 .games a:focus-visible{outline:2px solid var(--dragon);outline-offset:2px}
+.seasons{display:flex;gap:4px;padding-block:16px 0;flex-wrap:wrap}
+.seasons button{font:600 13px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer}
+.seasons button:hover{border-color:var(--leather);color:var(--ink)}
+.seasons button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+.seasons button:focus-visible{outline:2px solid var(--dragon);outline-offset:2px}
+.seasons + .rail{padding-top:10px}
+.champs{list-style:none;margin:18px 0 40px;padding:0;display:grid;gap:10px}
+.champ{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 16px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.champ.planetary{border-color:color-mix(in srgb,var(--gold) 55%,var(--line));box-shadow:inset 4px 0 0 var(--gold)}
+.champ .when{font:700 20px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.champ .when small{display:block;font:600 11px/1.4 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-top:4px}
+.chip{display:inline-block;font:700 11px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1px solid currentColor;margin-bottom:6px}
+.chip.planetary{color:var(--gold)} .chip.showdown{color:var(--dragon)}
+.champ .who{min-width:0}
+.champ .tname{font-size:13px;color:var(--ink-2);margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.champ .winner{font:800 24px/1.05 var(--f-display);margin:0;overflow-wrap:anywhere}
+.champ .winner .rec{font:600 14px/1 var(--f-body);margin-left:8px}
+.deck{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:14px}
+.deck span{min-width:0}
+.deck b{font-weight:600}
+.deck i{font-style:normal;color:var(--ink-2)}
+.deck .lbl{font:600 11px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--leather);margin-right:4px}
+.champ .go{align-self:start;font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.champ .go:hover{color:var(--dragon)}
+@media (max-width:560px){
+  .champ{grid-template-columns:minmax(0,1fr) auto;padding:12px 14px}
+  .champ .when{grid-column:1;display:flex;gap:8px;align-items:baseline;font-size:17px}
+  .champ .when small{margin:0}
+  .champ .who{grid-column:1/-1}
+  .champ .go{grid-column:2;grid-row:1}
+}
 </style>
 </head>
 <body>
@@ -129,11 +160,13 @@ img{max-width:100%}
     <nav class="games" aria-label="Juego">
       <a href="./" data-juego="swu">Unlimited</a>
       <a href="./?juego=legion" data-juego="legion">Legion</a>
+      <a href="./?juego=torneos" data-juego="torneos">Planetary y Showdowns</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
+  <div class="seasons" id="seasons" role="group" aria-label="Temporada" hidden></div>
   <nav class="rail" id="rail" aria-label="Mes"></nav>
   <div class="summary">
     <h2 id="title">—</h2>
@@ -143,16 +176,17 @@ img{max-width:100%}
     </div>
   </div>
   <p class="status" id="status" role="status" hidden></p>
+  <ul class="champs" id="champs" hidden></ul>
   <div class="ledger" id="ledger" role="table" aria-label="Ranking">
     <div class="head" role="row"><span>#</span><span>Jugador</span><span title="Torneos jugados">Asist.</span><span title="Victorias-Derrotas">V-D</span><button type="button" class="sort c-avg" data-sort="avg" title="Ordenar por puntos promedio por torneo asistido">Prom.</button><button type="button" class="sort" data-sort="pts" title="Ordenar por puntos totales">Pts</button></div>
     <div id="rows"><div class="empty">Cargando ranking…</div></div>
   </div>
-  <section class="weeks">
+  <section class="weeks" id="weeksBox">
     <h3 id="weeksTitle">Weeklies del mes</h3>
     <ul id="weeks"></ul>
   </section>
   <footer>
-    <p><span id="fuente"></span>, última actualización: <span id="updated">—</span>. Se actualiza sola los miércoles desde las 22:00. Los byes cuentan como victoria. Empates en puntaje se ordenan por victorias.</p>
+    <p><span id="fuente"></span>, última actualización: <span id="updated">—</span>. Se actualiza sola los miércoles desde las 22:00.<span id="reglasPie"> Los byes cuentan como victoria. Empates en puntaje se ordenan por victorias.</span></p>
     <p id="nota"></p>
   </footer>
 </main>
@@ -163,7 +197,10 @@ const JUEGOS={
     data:"data.json",uno:"weekly",varios:"weeklies",todos:"Todos los weeklies",delMes:"Weeklies del mes",inicio:"mes",
     link:id=>`https://melee.gg/Tournament/View/${id}`,sitio:"Melee",corto:n=>n.replace(/^Liga Weekly\s*-?\s*/i,""),
     pts:(w)=>3*w+1,rules:"<b>3 pts</b> por victoria · <b>1 pt</b> por asistencia",
-    fuente:"Datos de los torneos “Liga Weekly” de La Guarida del Dragón en melee.gg",nota:"Cada weekly se asigna al mes en que se jugó (hora de Chile)."},
+    fuente:"Datos de los torneos “Liga Weekly” de La Guarida del Dragón en melee.gg",nota:"Cada weekly se asigna al mes en que se jugó (hora de Chile). La Pre-liga reúne los weeklies de noviembre 2025 a marzo 2026, antes de que empezara la liga, con el mismo puntaje; no suma a la Temporada 2026."},
+  torneos:{eyebrow:"La Guarida del Dragón · Star Wars Unlimited",h1:"Planetary y Showdowns",title:"Planetary y Showdowns · Star Wars Unlimited",
+    data:"torneos.json",rules:"Campeones de cada torneo con su <b>líder</b> y <b>base</b>",
+    fuente:"Datos de los Planetary Qualifier y Store Showdown de La Guarida del Dragón en melee.gg",nota:"El líder y la base salen de la decklist que el campeón registró en Melee. Estos torneos no suman puntos a la liga, salvo el Showdown del 02/12/2026, que se jugó como fecha de liga."},
   legion:{eyebrow:"La Guarida del Dragón · Star Wars Legion",h1:"Ranking Circuito Legion",title:"Ranking Circuito · Star Wars Legion",
     data:"legion.json",uno:"fecha",varios:"fechas",todos:"Todas las fechas",delMes:"Fechas del mes",inicio:"temporada",
     link:id=>`https://legion.longshanks.org/event/${id}/`,sitio:"Longshanks",corto:n=>/\bGT\b/i.test(n)?"Grand Tournament":(n.replace(/^Circuito\s*(La\s*Guarida\s*del\s*Drag[oó]n)?\s*/i,"")||n),
@@ -173,7 +210,7 @@ const JUEGOS={
     rules:"<b>15</b> por participar + puntos por <b>puesto final</b> + <b>10</b> por victoria + <b>3</b> por derrota",
     fuente:"Datos de los torneos “Circuito La Guarida del Dragón” en longshanks.org",nota:"En cada torneo: 15 pts por participar, más el puesto final (1° 100 · 2° 80 · 3° 65 · 4° 55 · 5°–6° 45 · 7°–8° 35 · 9°–12° 25), más 10 pts por victoria y 3 por derrota (los empates no suman). En los GT o Championships la participación y el puesto final valen ×1,5 (participación 22, 1° lugar 150); las victorias y derrotas suman lo mismo. El circuito se juega una vez al mes; la vista Temporada suma todas las fechas."}
 };
-let JUEGO="swu";try{if(new URLSearchParams(location.search).get("juego")==="legion")JUEGO="legion";}catch(e){}
+let JUEGO="swu";try{const q=new URLSearchParams(location.search).get("juego");if(q==="legion"||q==="torneos")JUEGO=q;}catch(e){}
 const J=JUEGOS[JUEGO];
 document.title=J.title;
 document.getElementById("eyebrow").textContent=J.eyebrow;
@@ -186,7 +223,8 @@ let TOURNEYS = [], months = [];
 const MES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const fmtParts = new Intl.DateTimeFormat("es-CL",{timeZone:"America/Santiago",year:"numeric",month:"2-digit",day:"2-digit"});
 function local(iso){const p=Object.fromEntries(fmtParts.formatToParts(new Date(iso)).map(x=>[x.type,x.value]));return {y:+p.year,m:+p.month,d:+p.day,key:p.year+"-"+p.month};}
-const SEASON="temporada";
+const SEASON="temporada", PRE="pre";
+const isPre=k=>k===PRE||k.startsWith("pre-");
 
 function rank(list){
   const P={};
@@ -210,26 +248,40 @@ function rank(list){
 }
 const MIN_PROM=4;
 let orden="pts";
-function label(key){if(key===SEASON)return "Temporada 2026";const [y,m]=key.split("-");return MES[+m-1]+" "+y;}
+function label(key){
+  if(key===SEASON)return "Temporada 2026";
+  if(key===PRE)return "Pre-liga 2025-26";
+  const [y,m]=key.replace(/^pre-/,"").split("-");return MES[+m-1]+" "+y;
+}
 function shortDate(t){return String(t.l.d).padStart(2,"0")+"/"+String(t.l.m).padStart(2,"0");}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 const rail=document.getElementById("rail");
+const seasonsEl=document.getElementById("seasons");
 function buildRail(active){
-  rail.innerHTML=months.map(k=>{const [,m]=k.split("-");return `<button type="button" data-k="${k}" aria-pressed="${k===active}">${MES[+m-1].slice(0,3)}</button>`}).join("")
-   +`<span class="sep"></span><button type="button" data-k="${SEASON}" aria-pressed="${active===SEASON}">Temporada</button>`;
+  const pre=isPre(active), hasPre=months.some(isPre);
+  seasonsEl.hidden=!hasPre;
+  if(hasPre){
+    const lastLiga=months.filter(k=>!isPre(k)).pop()||SEASON;
+    seasonsEl.innerHTML=`<button type="button" data-k="${lastLiga}" aria-pressed="${!pre}">Liga 2026</button><button type="button" data-k="${PRE}" aria-pressed="${pre}">Pre-liga 2025-26</button>`;
+  }
+  const total=pre?PRE:SEASON;
+  rail.innerHTML=months.filter(k=>isPre(k)===pre).map(k=>{const [y,m]=k.replace(/^pre-/,"").split("-");return `<button type="button" data-k="${k}" aria-pressed="${k===active}">${MES[+m-1].slice(0,3)}${pre?" "+y.slice(2):""}</button>`}).join("")
+   +`<span class="sep"></span><button type="button" data-k="${total}" aria-pressed="${active===total}">${pre?"Total":"Temporada"}</button>`;
   rail.querySelector('[aria-pressed="true"]')?.scrollIntoView({inline:"center",block:"nearest"});
 }
 rail.addEventListener("click",e=>{const b=e.target.closest("button");if(b){location.hash=b.dataset.k;}});
+seasonsEl.addEventListener("click",e=>{const b=e.target.closest("button");if(b){location.hash=b.dataset.k;}});
 
 function render(key){
-  const list=key===SEASON?TOURNEYS:TOURNEYS.filter(t=>t.l.key===key);
-  if(key!==SEASON)orden="pts";
+  const total=key===SEASON||key===PRE;
+  const list=key===SEASON?TOURNEYS.filter(t=>!t.pre):key===PRE?TOURNEYS.filter(t=>t.pre):TOURNEYS.filter(t=>t.l.key===key);
+  if(!total)orden="pts";
   const R=rank(list);
-  document.querySelectorAll(".head .sort").forEach(b=>b.setAttribute("aria-pressed",String(key===SEASON&&b.dataset.sort===orden)));
+  document.querySelectorAll(".head .sort").forEach(b=>b.setAttribute("aria-pressed",String(total&&b.dataset.sort===orden)));
   buildRail(key);
   document.getElementById("title").textContent=label(key);
-  document.getElementById("ledger").classList.toggle("avg",key===SEASON);
+  document.getElementById("ledger").classList.toggle("avg",total);
   document.getElementById("ledger").classList.toggle("by-avg",orden==="avg");
   document.getElementById("meta").textContent=`${list.length} ${list.length===1?J.uno:J.varios} · ${R.length} jugadores`;
   document.getElementById("rows").innerHTML=R.map((p,i)=>{
@@ -238,7 +290,7 @@ function render(key){
     const rows=p.hist.map(h=>`<tr><td>${shortDate(h.t)} · ${esc(J.corto(h.t.name))}${h.t.gt?' <span class="live">GT ×1,5</span>':''}</td><td class="rec">${h.fin?h.fin+"° · ":""}${h.w}-${h.l}${h.d?"-"+h.d:""}</td><td>+${h.pts}</td></tr>`).join("");
     return div+`<button type="button" class="row${cls}" aria-expanded="false" data-i="${i}"><span class="pos">${p.pos??"–"}</span><span class="name">${esc(p.u)}</span><span class="n">${p.att}</span><span class="n">${p.w}-${p.l}</span><span class="n c-avg">${(p.pts/p.att).toLocaleString("es-CL",{minimumFractionDigits:1,maximumFractionDigits:1})}</span><span class="n pts">${p.pts}</span></button><div class="detail" hidden><table>${rows}</table></div>`;
   }).join("");
-  document.getElementById("weeksTitle").textContent=key===SEASON?J.todos:J.delMes;
+  document.getElementById("weeksTitle").textContent=total?J.todos:J.delMes;
   document.getElementById("weeks").innerHTML=list.slice().reverse().map(t=>`<li><a href="${J.link(t.id)}" target="_blank" rel="noopener"><span>${shortDate(t)}${t.gt?" · GT":""} · ${t.res.length} jugadores${t.status!==4?'<span class="live">En curso</span>':''}</span><span>Ver en ${J.sitio} ↗</span></a></li>`).join("");
 }
 document.querySelector(".head").addEventListener("click",e=>{
@@ -251,17 +303,59 @@ document.getElementById("rows").addEventListener("click",e=>{
   const d=r.nextElementSibling;const open=r.getAttribute("aria-expanded")==="true";
   r.setAttribute("aria-expanded",String(!open));d.hidden=open;
 });
-function route(){if(!months.length)return;const h=location.hash.slice(1);render(months.includes(h)||h===SEASON?h:(J.inicio==="temporada"?SEASON:months[months.length-1]));}
+function route(){
+  if(JUEGO==="torneos")return;
+  if(!months.length)return;const h=location.hash.slice(1);
+  const ok=months.includes(h)||h===SEASON||(h===PRE&&months.some(isPre));
+  const liga=months.filter(k=>!isPre(k));
+  render(ok?h:(J.inicio==="temporada"?SEASON:(liga[liga.length-1]||months[months.length-1])));
+}
 window.addEventListener("hashchange",route);
+const TIPOS={Planetary:"Planetary Qualifier",Showdown:"Store Showdown"};
+function card(nombre){
+  if(!nombre)return "<i>Sin decklist</i>";
+  const [a,b]=nombre.split(" | ");
+  return `<b>${esc(a)}</b>${b?` <i>${esc(b)}</i>`:""}`;
+}
+function renderTorneos(d){
+  const list=d.tournaments.slice().sort((a,b)=>a.date<b.date?1:-1);
+  document.getElementById("title").textContent="Campeones";
+  const np=list.filter(t=>t.tipo==="Planetary").length, ns=list.length-np;
+  document.getElementById("meta").textContent=`${np} Planetary · ${ns} Showdown${ns===1?"":"s"}`;
+  const el=document.getElementById("champs");
+  el.innerHTML=list.length?list.map(t=>{
+    const l=local(t.date), cls=t.tipo.toLowerCase();
+    const enCurso=t.status!==4;
+    return `<li class="champ ${cls}">
+      <div class="when">${String(l.d).padStart(2,"0")}/${String(l.m).padStart(2,"0")}<small>${l.y} · ${t.players??"?"} jugadores</small></div>
+      <div class="who">
+        <span class="chip ${cls}">${TIPOS[t.tipo]||t.tipo}</span>${enCurso?'<span class="live">En curso</span>':''}
+        <p class="tname">${esc(t.name)}</p>
+        ${t.winner?`<p class="winner">🏆 ${esc(t.winner)}${t.record?`<span class="rec">${esc(t.record.replace(/-0$/,""))}</span>`:""}</p>
+        <div class="deck"><span><span class="lbl">Líder</span>${card(t.leader)}</span><span><span class="lbl">Base</span>${t.base?`<b>${esc(t.base)}</b>`:"<i>—</i>"}</span></div>`:'<p class="winner">Sin resultado todavía</p>'}
+      </div>
+      <a class="go" href="https://melee.gg/Tournament/View/${t.id}" target="_blank" rel="noopener">Melee ↗</a>
+    </li>`}).join(""):'<li class="empty">Todavía no hay torneos.</li>';
+}
+if(JUEGO==="torneos"){
+  ["rail","ledger","weeksBox","reglasPie"].forEach(id=>{document.getElementById(id).hidden=true});
+  document.getElementById("champs").hidden=false;
+}
+
 let lastUpdated=null;
 function load(){
   return fetch(J.data+"?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
     if(d.updated===lastUpdated)return false;
     lastUpdated=d.updated;
+    if(JUEGO==="torneos"){
+      renderTorneos(d);
+      document.getElementById("updated").textContent=new Date(d.updated).toLocaleString("es-CL",{timeZone:"America/Santiago",dateStyle:"long",timeStyle:"short"}).replace(/\.$/,"");
+      return true;
+    }
     TOURNEYS=d.tournaments;
     // Legion: cada resultado trae el ID de Longshanks; se muestra el nombre más reciente del jugador
     if(d.nombres)TOURNEYS.forEach(t=>{t.res=t.res.map(([pid,n,w,l,dr,fin])=>[d.nombres[pid]||n,w,l,dr,fin])});
-    TOURNEYS.forEach(t=>{t.l=local(t.date)});
+    TOURNEYS.forEach(t=>{t.l=local(t.date);t.pre=t.temporada==="pre";if(t.pre)t.l.key="pre-"+t.l.key;});
     TOURNEYS.sort((a,b)=>a.date<b.date?-1:1);
     months=[...new Set(TOURNEYS.map(t=>t.l.key))];
     document.getElementById("updated").textContent=new Date(d.updated).toLocaleString("es-CL",{timeZone:"America/Santiago",dateStyle:"long",timeStyle:"short"}).replace(/\.$/,"");
@@ -269,7 +363,7 @@ function load(){
     return true;
   });
 }
-load().catch(()=>{document.getElementById("rows").innerHTML='<div class="empty">No se pudieron cargar los datos. Recarga la página en un momento.</div>'});
+load().catch(()=>{document.getElementById(JUEGO==="torneos"?"champs":"rows").innerHTML='<div class="empty">No se pudieron cargar los datos. Recarga la página en un momento.</div>'});
 
 // Botón de actualización: solo para el administrador. Se activa una vez abriendo la página con ?admin
 const refresh=document.getElementById("refresh"), statusEl=document.getElementById("status");

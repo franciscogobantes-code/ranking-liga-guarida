@@ -24,8 +24,18 @@ FILTRO = "liga weekly"
 STATUS_TERMINADO = 4
 OUT = Path(__file__).resolve().parent.parent / "site" / "data.json"
 INCLUIR = Path(__file__).resolve().parent / "incluir.json"
+OUT_DESTACADOS = Path(__file__).resolve().parent.parent / "site" / "torneos.json"
+DESTACADOS = ("planetary", "showdown")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36")
+
+STANDING_COLUMNS = [
+    ("Rank", True, True), ("Player", False, False), ("Decklists", False, False),
+    ("MatchRecord", False, False), ("GameRecord", False, False), ("Points", True, True),
+    ("OpponentMatchWinPercentage", False, True), ("TeamGameWinPercentage", False, True),
+    ("OpponentGameWinPercentage", False, True), ("FinalTiebreaker", False, True),
+    ("OpponentCount", True, True),
+]
 
 MATCH_COLUMNS = [
     ("TableNumber", True, True),
@@ -36,7 +46,7 @@ MATCH_COLUMNS = [
 ]
 
 
-def datatables_body(columns, length=500):
+def datatables_body(columns, length=500, extra=None):
     p = {"draw": "1", "start": "0", "length": str(length),
          "search[value]": "", "search[regex]": "false",
          "order[0][column]": "0", "order[0][dir]": "asc"}
@@ -47,6 +57,7 @@ def datatables_body(columns, length=500):
         p[f"columns[{i}][orderable]"] = str(orderable).lower()
         p[f"columns[{i}][search][value]"] = ""
         p[f"columns[{i}][search][regex]"] = "false"
+    p.update(extra or {})
     return urllib.parse.urlencode(p).encode()
 
 
@@ -83,10 +94,11 @@ def norm(s):
 
 
 class RoundIds(HTMLParser):
-    """Lee los data-id de los botones de ronda del bloque de emparejamientos."""
+    """Lee los data-id de los botones de ronda de un bloque (emparejamientos o standings)."""
 
-    def __init__(self):
+    def __init__(self, container="pairings-round-selector-container"):
         super().__init__()
+        self.container = container
         self.depth = 0
         self.ids = []
 
@@ -97,7 +109,7 @@ class RoundIds(HTMLParser):
                 self.depth += 1
             if "round-selector" in (a.get("class") or "").split() and a.get("data-id"):
                 self.ids.append(a["data-id"])
-        elif a.get("id") == "pairings-round-selector-container":
+        elif a.get("id") == self.container:
             self.depth = 1
 
     def handle_endtag(self, tag):
@@ -149,6 +161,101 @@ def scrape_tournament(t):
     }
 
 
+class Decklist(HTMLParser):
+    """Lee las cartas por categoría de una página /Decklist/View/<id>."""
+
+    def __init__(self):
+        super().__init__()
+        self.cat = None
+        self.en = None   # "title" | "card"
+        self.buf = ""
+        self.cards = {}
+
+    def handle_starttag(self, tag, attrs):
+        cls = (dict(attrs).get("class") or "").split()
+        if "decklist-category-title" in cls:
+            self.en, self.buf = "title", ""
+        elif "decklist-record-name" in cls:
+            self.en, self.buf = "card", ""
+
+    def handle_data(self, data):
+        if self.en:
+            self.buf += data
+
+    def handle_endtag(self, tag):
+        if self.en == "title" and tag == "div":
+            self.cat = re.sub(r"\s*\(\d+\)\s*$", "", " ".join(self.buf.split()))
+            self.en = None
+        elif self.en == "card" and tag == "a":
+            self.cards.setdefault(self.cat, []).append(" ".join(self.buf.split()))
+            self.en = None
+
+
+def scrape_destacado(t):
+    """Ganador (puesto 1 de las standings finales) con su líder y base."""
+    parser = RoundIds("standings-round-selector-container")
+    parser.feed(request(f"/Tournament/View/{t['ID']}"))
+    rounds = list(dict.fromkeys(parser.ids))
+    out = {"id": t["ID"], "name": " ".join((t.get("Name") or "").split()),
+           "date": t.get("StartDate"), "status": t.get("Status"),
+           "players": t.get("ParticipatingCount"),
+           "tipo": "Planetary" if "planetary" in norm(t.get("Name")) else "Showdown"}
+    if not rounds:
+        return out
+    body = datatables_body(STANDING_COLUMNS, length=5, extra={"roundId": rounds[-1]})
+    rows = json.loads(request("/Standing/GetRoundStandings", body)).get("data") or []
+    rows = [r for r in rows if r.get("Rank") == 1] or rows[:1]
+    if not rows:
+        return out
+    w = rows[0]
+    ps = (w.get("Team") or {}).get("Players") or []
+    out["winner"] = " / ".join(p.get("Username") or p.get("DisplayName") or "?" for p in ps)
+    out["record"] = w.get("MatchRecord")
+    decks = w.get("Decklists") or []
+    if decks:
+        d = decks[0]
+        out["decklist"] = d.get("DecklistId")
+        try:
+            dl = Decklist()
+            dl.feed(request(f"/Decklist/View/{d['DecklistId']}"))
+            out["leader"] = (dl.cards.get("Leader") or [None])[0]
+            out["base"] = (dl.cards.get("Base") or [None])[0]
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning title=Decklist::{t['ID']}: {e}")
+        if not out.get("leader") and " - " in (d.get("DecklistName") or ""):
+            lider, base = d["DecklistName"].split(" - ", 1)
+            out["leader"], out["base"] = lider.replace(", ", " | ", 1), base
+    return out
+
+
+def destacados(hub, mapa):
+    prev = {}
+    if OUT_DESTACADOS.exists():
+        try:
+            prev = {x["id"]: x for x in json.loads(OUT_DESTACADOS.read_text())["tournaments"]}
+        except Exception:  # noqa: BLE001
+            prev = {}
+    out = []
+    for t in hub:
+        nombre = norm(t.get("Name"))
+        if not any(k in nombre for k in DESTACADOS):
+            continue
+        old = prev.get(t["ID"])
+        if old and old.get("status") == STATUS_TERMINADO and old.get("winner") and t.get("Status") == STATUS_TERMINADO:
+            out.append(old)
+            continue
+        r = scrape_destacado(t)
+        print(f"  {r['tipo']} {r['id']} {r['name']}: ganador {r.get('winner')} ({r.get('leader')} / {r.get('base')})")
+        out.append(r)
+    for r in out:
+        if r.get("winner"):
+            r["winner"] = mapa.get(r["winner"], r["winner"])
+    out.sort(key=lambda x: x["date"] or "")
+    OUT_DESTACADOS.write_text(json.dumps({"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                          "tournaments": out}, ensure_ascii=False, separators=(",", ":")))
+    print(f"Escrito {OUT_DESTACADOS} con {len(out)} torneos destacados")
+
+
 def fecha_chile(iso):
     d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     return d.astimezone(ZoneInfo("America/Santiago")).date().isoformat()
@@ -160,6 +267,13 @@ def reglas_extra():
     if not INCLUIR.exists():
         return []
     return json.loads(INCLUIR.read_text()).get("torneos", [])
+
+
+def preliga():
+    """IDs de los weeklies anteriores a la liga (temporada Pre-liga)."""
+    if not INCLUIR.exists():
+        return set()
+    return set(json.loads(INCLUIR.read_text()).get("preliga", []))
 
 
 def alias():
@@ -202,9 +316,12 @@ def main():
     hub = json.loads(request(f"/Hub/SearchOrganizationTournaments/{ORG_ID}",
                              urllib.parse.urlencode({"draw": 1, "start": 0, "length": 1000}).encode()))
     reglas = reglas_extra()
+    pre = preliga()
     candidatos = []
     for t in hub.get("data") or []:
-        if FILTRO in norm(t.get("Name")):
+        if t["ID"] in pre:
+            candidatos.append((t, "pre"))
+        elif FILTRO in norm(t.get("Name")):
             candidatos.append((t, None))
         else:
             regla = es_extra(t, reglas)
@@ -218,10 +335,15 @@ def main():
         old = prev.get(t["ID"])
         if old and old.get("status") == STATUS_TERMINADO and t.get("Status") == STATUS_TERMINADO:
             out.append(old)
-            if regla:
+            if regla == "pre":
+                old["temporada"] = "pre"
+            elif regla:
                 usadas.add(json.dumps(regla, sort_keys=True))
             continue
         r = scrape_tournament(t)
+        if regla == "pre":
+            r["temporada"] = "pre"
+            regla = None
         if regla and "fecha" in regla and fecha_chile(r["date"]) != regla["fecha"]:
             continue
         if regla:
@@ -244,6 +366,11 @@ def main():
                "tournaments": out}
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
     print(f"Escrito {OUT} con {len(out)} torneos")
+
+    try:
+        destacados(hub.get("data") or [], alias())
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning title=Planetary y Showdowns::{type(e).__name__}: {str(e)[:500]}")
 
 
 if __name__ == "__main__":

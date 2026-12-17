@@ -42,3 +42,11 @@ La misma página tiene una pestaña **Legion** (link directo: `https://francisco
 - Mismo puntaje: 3 puntos por victoria y 1 por asistir.
 - `scraper/scrape_legion.py` usa Playwright (Longshanks arma la tabla con JavaScript) y escribe `site/legion.json`. Corre en el mismo flujo de los miércoles; si falla, el ranking de Unlimited se publica igual.
 - `scraper/incluir_legion.json`: `"excluir": [39032]` para sacar un evento por su ID de Longshanks, y `"alias"` para unir nombres. Normalmente no hace falta: Longshanks da un ID fijo por jugador y se muestra su nombre más reciente.
+
+### Pre-liga
+
+Los weeklies anteriores a la liga (noviembre 2025 a marzo 2026) se listan por ID en `"preliga"` dentro de `scraper/incluir.json`. Se muestran como una temporada aparte ("Pre-liga 2025-26") con el mismo puntaje, sin sumar a la Temporada 2026.
+
+### Planetary y Showdowns
+
+La pestaña lista los torneos de La Guarida cuyo nombre dice "Planetary" o "Showdown", con el campeón (puesto 1 de las standings finales) y el líder y la base de su decklist en Melee. Los datos quedan en `site/torneos.json`.
