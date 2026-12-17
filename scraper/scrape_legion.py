@@ -149,6 +149,39 @@ def leer_ranking(page, eid):
     return []
 
 
+def leer_campeon(page, eid):
+    """Facción y lista del 1° lugar (para la pestaña Torneos Oficiales). Se llama con la
+    pestaña Ranking ya abierta."""
+    info = page.evaluate(r"""() => {
+        const rows = [...document.querySelectorAll(".player[id^='player_']")]
+          .filter(r => !r.className.includes('accordion'));
+        const num = r => parseInt((r.querySelector('.rank')||{}).textContent) || 999;
+        // Si hubo corte final (filas c<id>), el campeón es el 1° del corte
+        const corte = rows.filter(r => r.id.startsWith('player_c'));
+        const pool = corte.length ? corte : rows;
+        const w = pool.sort((a,b) => num(a)-num(b))[0];
+        if (!w) return null;
+        const fac = w.querySelector('.factions img.award, .factions img[title]');
+        const lst = w.querySelector('img[onclick^="pop_list("]');
+        const m = lst ? lst.getAttribute('onclick').match(/pop_list\((\d+)/) : null;
+        return {faction: fac ? fac.getAttribute('title') : null, listId: m ? +m[1] : null};
+    }""")
+    if not info:
+        return None
+    if info.get("listId"):
+        try:
+            texto = page.evaluate("""async (q) => {
+                const r = await fetch('/admin/lists/pop_info.php?' + q);
+                return await r.text();
+            }""", f"id={info['listId']}&event={eid}")
+            nombre = re.search(r'"listname":"([^"]*)"', texto)
+            if nombre:
+                info["list"] = nombre.group(1)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning title=Lista Legion::{eid}: {e}")
+    return info
+
+
 def main():
     prev = {}
     if OUT.exists():
@@ -174,11 +207,19 @@ def main():
                 continue
             old = prev.get(ev["id"])
             # Se reutiliza solo si ya trae el puesto final (sexta columna)
-            if old and old.get("status") == 4 and ev["terminado"] and all(len(r) >= 6 for r in old["res"]):
+            if (old and old.get("status") == 4 and ev["terminado"] and all(len(r) >= 6 for r in old["res"])
+                    and (not ev["gt"] or old.get("campeon"))):
                 old["gt"] = ev["gt"]
                 out.append(old)
                 continue
             filas = leer_ranking(page, ev["id"])
+            campeon = None
+            if ev["gt"] and filas:
+                try:
+                    campeon = leer_campeon(page, ev["id"])
+                    print(f"    campeón GT: {campeon}")
+                except Exception as e:  # noqa: BLE001
+                    print(f"::warning title=Campeón GT::{ev['id']}: {e}")
             print(f"  {ev['id']} {ev['name']} ({ev['fecha']}): {len(filas)} jugadores")
             if not filas:
                 print(f"::warning title=Legion::Sin tabla de posiciones para {ev['id']} {ev['name']}")
@@ -193,6 +234,7 @@ def main():
                 "status": 4 if ev["terminado"] else 1,
                 "gt": ev["gt"],  # GT / Championship: puntaje total x1.5
                 "res": filas,
+                **({"campeon": campeon} if campeon else {}),  # facción y lista del 1° lugar (solo GT)
             })
         browser.close()
 

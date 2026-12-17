@@ -249,8 +249,6 @@ def destacados(hub, mapa, liga_ids=()):
         r = scrape_destacado(t)
         print(f"  {r['tipo']} {r['id']} {r['name']}: ganador {r.get('winner')} ({r.get('leader')} / {r.get('base')})")
         out.append(r)
-    # Los Showdown solo se muestran si el campeón registró decklist (líder y base)
-    out = [r for r in out if r["tipo"] == "Planetary" or r.get("leader")]
     for r in out:
         if r.get("winner"):
             r["winner"] = mapa.get(r["winner"], r["winner"])
