@@ -240,8 +240,6 @@ def destacados(hub, mapa, liga_ids=()):
         nombre = norm(t.get("Name"))
         if not any(k in nombre for k in DESTACADOS):
             continue
-        if t["ID"] in liga_ids:   # jugado como fecha de liga (miércoles): no va en Torneos Oficiales
-            continue
         old = prev.get(t["ID"])
         if old and old.get("status") == STATUS_TERMINADO and old.get("winner") and t.get("Status") == STATUS_TERMINADO:
             out.append(old)
