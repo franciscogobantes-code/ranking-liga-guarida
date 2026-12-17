@@ -47,6 +47,6 @@ La misma página tiene una pestaña **Legion** (link directo: `https://francisco
 
 Los weeklies anteriores a la liga (noviembre 2025 a marzo 2026) se listan por ID en `"preliga"` dentro de `scraper/incluir.json`. Se muestran como una temporada aparte ("Pre-liga 2025-26") con el mismo puntaje, sin sumar a la Temporada 2026.
 
-### Torneos Oficiales FFG
+### Hall of Flame (torneos oficiales)
 
 La pestaña lista los Planetary y Showdown de La Guarida (sin los Showdown jugados como fecha de liga) y los GT de Legion, con el campeón (puesto 1 de las standings finales) y el líder y la base de su decklist en Melee. Los datos quedan en `site/torneos.json`.
